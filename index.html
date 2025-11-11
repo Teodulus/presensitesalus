@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presensi Kehadiran Kelas (Mode Langsung)</title>
+    <style>
+        /* Pengaturan Dasar & Palet Warna (TETAP SAMA) */
+        :root {
+            --dark-green: #043915;
+            --medium-green: #4c763b;
+            --light-green: #b0ce88;
+            --light-yellow: #fefc8e;
+            --white: #FFFFFF;
+            --black: #000000;
+            --light-gray-bg: #f5f5f5;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--light-gray-bg);
+            color: var(--black);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header (TETAP SAMA) */
+        header {
+            background-color: var(--dark-green);
+            color: var(--white);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .header-logo {
+            height: 50px;
+            margin-right: 15px;
+        }
+
+        header h1 {
+            font-size: 1.1em;
+            margin: 0;
+            font-weight: bold;
+        }
+
+        #progressInfo {
+            font-size: 0.9em;
+            margin-top: 4px;
+        }
+
+        /* Konten Utama */
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #initial-screen, #result-area {
+            background-color: var(--white);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        /* Tampilan Awal */
+        #initial-screen h2 {
+            color: var(--dark-green);
+            margin-top: 0;
+        }
+
+        #initial-screen input {
+            padding: 12px;
+            margin-bottom: 15px;
+            width: 90%;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            font-size: 1em;
+            text-align: center;
+        }
+
+        #start-btn {
+            background-color: var(--medium-green);
+            color: var(--white);
+        }
+
+        /* Tampilan Hasil */
+        #result-area {
+            display: none;
+            border: 4px solid var(--dark-green);
+        }
+
+        #result-area h2 {
+            color: var(--dark-green);
+            font-size: 1.8em;
+            margin-top: 0;
+        }
+
+        #result-details {
+            text-align: left;
+            margin: 15px 0;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        #result-details p {
+            margin: 8px 0;
+        }
+        
+        button {
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%; /* Tombol menyesuaikan lebar */
+            margin-top: 15px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        /* CSS Tombol WA (Dipertahankan) */
+        #wa-btn {
+            background-color: #25D366; 
+            color: var(--white);
+        }
+        /* Tombol Cetak Dihapus karena tidak ada foto */
+        
+        /* Footer (TETAP SAMA) */
+        footer {
+            background-color: var(--dark-green);
+            color: var(--white);
+            text-align: center;
+            padding: 15px;
+            font-size: 0.9em;
+            width: 100%;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img id="logo" src="SEOLIS.png" alt="Logo SEOLIS" class="header-logo">
+        <div class="header-text">
+            <h1>Presensi Kehadiran Kelas</h1>
+            <div id="progressInfo">Langkah 1: Isi Identitas</div>
+        </div>
+    </header>
+
+    <main>
+        <div id="initial-screen">
+            <h2>Selamat Datang!</h2>
+            <p>Masukkan identitas Anda untuk melakukan presensi.</p>
+            <input type="text" id="student-name" placeholder="Nama Lengkap Peserta Didik" required>
+            <input type="text" id="student-class" placeholder="Kelas (Contoh: 7A)" required>
+            <input type="number" id="student-number" placeholder="Nomor Absen" required>
+            <button id="start-btn" onclick="submitAttendance()">Kirim Presensi (Tanpa Foto)</button>
+        </div>
+
+        <div id="result-area">
+            <h2>Presensi Berhasil</h2>
+            <div id="result-details">
+            </div>
+            
+            <button id="wa-btn" onclick="openWALink()">Kirim Laporan via WA</button>
+            <p style="font-size: 0.8em; color: #555; margin-top: 10px;">(Penting: Segera kirim ke WhatsApp untuk konfirmasi)</p>
+        </div>
+    </main>
+    
+    <footer>&copy; 2025 Seoludut Education Learning System</footer>
+
+    <script>
+        // Variabel Global
+        let studentName = '';
+        let studentClass = '';
+        let studentNumber = '';
+        let generatedWaUrl = ''; 
+
+        // Mengambil elemen-elemen DOM
+        const initialScreen = document.getElementById('initial-screen');
+        const resultArea = document.getElementById('result-area');
+        const progressInfo = document.getElementById('progressInfo');
+        
+        const nameInput = document.getElementById('student-name');
+        const classInput = document.getElementById('student-class');
+        const numberInput = document.getElementById('student-number');
+
+        /**
+         * FUNGSI SUBMIT ATTENDANCE (DIMODIFIKASI TOTAL)
+         */
+        function submitAttendance() {
+            studentName = nameInput.value.trim();
+            studentClass = classInput.value.trim();
+            studentNumber = numberInput.value.trim();
+            
+            if (studentName === '' || studentClass === '' || studentNumber === '') {
+                alert('Mohon isi semua data identitas (Nama, Kelas, dan Nomor Absen)!');
+                return;
+            }
+            
+            // --- LOGIKA HARI, TANGGAL, JAM ---
+            const now = new Date();
+            // Menggunakan zona waktu Indonesia Barat (WIB)
+            const options = { timeZone: 'Asia/Jakarta', hour12: false }; 
+            
+            const hari = now.toLocaleString('id-ID', { ...options, weekday: 'long' });
+            const tanggal = now.toLocaleString('id-ID', { ...options, day: 'numeric', month: 'long', year: 'numeric' });
+            const jam = now.toLocaleString('id-ID', { ...options, hour: '2-digit', minute: '2-digit' }) + " WIB";
+            
+            initialScreen.style.display = 'none';
+            resultArea.style.display = 'block';
+            progressInfo.textContent = 'Presensi Berhasil Disiapkan';
+            
+            // Buat ringkasan hasil
+            const outputText = `
+                <p><strong>Nama Lengkap:</strong> ${studentName}</p>
+                <p><strong>Kelas:</strong> ${studentClass}</p>
+                <p><strong>Nomor Absen:</strong> ${studentNumber}</p>
+                <hr>
+                <p><strong>Status:</strong> HADIR</p>
+                <p><strong>Hari Presensi:</strong> ${hari}</p>
+                <p><strong>Tanggal Presensi:</strong> ${tanggal}</p>
+                <p><strong>Jam Presensi:</strong> ${jam}</p>
+            `;
+            
+            document.getElementById('result-details').innerHTML = outputText;
+
+            // --- LOGIKA BARU UNTUK MEMBUAT LINK WA ---
+            const waNumber = "6285179702171"; // Nomor WA Tujuan
+            
+            // Buat template pesan teks
+            let waMessage = `*✅ LAPORAN PRESENSI KELAS (Otomatis)*\n\n`;
+            waMessage += `*Nama:* ${studentName}\n`;
+            waMessage += `*Kelas:* ${studentClass}\n`;
+            waMessage += `*No. Absen:* ${studentNumber}\n`;
+            waMessage += `*Status:* HADIR\n`;
+            waMessage += `*Waktu Presensi:*\n${hari}, ${tanggal} - ${jam}\n\n`;
+            waMessage += `_Presensi ini dilakukan melalui sistem otomatis dan tidak memerlukan foto selfie._`;
+
+            // Encode pesan untuk URL
+            const encodedMessage = encodeURIComponent(waMessage);
+            
+            // Simpan URL ke variabel global
+            generatedWaUrl = `https://wa.me/${waNumber}?text=${encodedMessage}`;
+        }
+
+        /**
+         * FUNGSI UNTUK MEMBUKA LINK WA
+         */
+        function openWALink() {
+            if (generatedWaUrl) {
+                // Buka link WA di tab baru
+                window.open(generatedWaUrl, '_blank');
+            } else {
+                alert("Terjadi kesalahan, URL WhatsApp tidak bisa dibuat. Coba ulangi presensi.");
+            }
+        }
+
+    </script>
+</body>
+</html>
